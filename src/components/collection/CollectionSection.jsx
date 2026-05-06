@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getCollections } from "@/app/api/CollectionApi";
+import { ArrowRight, Package } from "lucide-react";
 
 export default function CollectionSection() {
   const [collections, setCollections] = useState([]);
@@ -13,7 +14,23 @@ export default function CollectionSection() {
       const res = await getCollections();
 
       if (res.status === 200) {
-        setCollections(res.data);
+        const collectionsData = res.data;
+        
+        // Fetch product count for each collection
+        const collectionsWithCounts = await Promise.all(
+          collectionsData.map(async (col) => {
+            try {
+              const prodRes = await fetch(`/api/collections/${col.id}/products`);
+              const prodData = await prodRes.json();
+              const products = prodData?.data || prodData || [];
+              return { ...col, productCount: products.length };
+            } catch (e) {
+              return { ...col, productCount: 0 };
+            }
+          })
+        );
+
+        setCollections(collectionsWithCounts);
       }
 
       setLoading(false);
@@ -23,79 +40,92 @@ export default function CollectionSection() {
   }, []);
 
   return (
-    <section className="py-16 sm:py-20 px-4 sm:px-6 bg-gray-100">
-      <div className="max-w-6xl mx-auto">
+    <section className="py-24 px-4 sm:px-6 lg:px-8 bg-slate-50 relative overflow-hidden">
+      {/* Decorative background elements */}
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
+        <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-cyan-100/40 blur-[120px]"></div>
+        <div className="absolute top-[60%] -right-[10%] w-[40%] h-[60%] rounded-full bg-sky-100/40 blur-[100px]"></div>
+      </div>
 
+      <div className="max-w-7xl mx-auto relative z-10">
+        
         {/* HEADER */}
-        <div className="text-center mb-12 sm:mb-16">
-          <h2 className="text-gray-800 text-2xl sm:text-3xl md:text-5xl font-semibold mb-4">
-            Koleksi <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-700 to-sky-400">Kami</span>
-          </h2>
-          <p className="text-gray-600 max-w-2xl mx-auto text-sm sm:text-lg">
-            Jelajahi berbagai koleksi produk pilihan yang telah kami kurasi dengan cermat untuk Anda
-          </p>
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+          <div className="max-w-2xl">
+            <span className="text-cyan-600 font-medium tracking-wider text-sm uppercase mb-3 block">Koleksi Pilihan</span>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-slate-900 leading-tight">
+              Eksplorasi <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 to-sky-500">Gaya Anda</span>
+            </h2>
+            <p className="mt-4 text-slate-600 text-lg">
+              Kurasi produk eksklusif yang dirancang khusus untuk memenuhi kebutuhan dan gaya hidup modern Anda.
+            </p>
+          </div>
+          <Link href="/collections" className="hidden md:flex items-center gap-2 text-slate-900 hover:text-cyan-600 font-medium transition-colors group">
+            Lihat Semua Koleksi
+            <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+          </Link>
         </div>
 
         {/* LOADING */}
         {loading ? (
-          <div className="text-center text-gray-500">Loading collections...</div>
+          <div className="flex justify-center items-center h-64">
+            <div className="w-12 h-12 border-4 border-cyan-200 border-t-cyan-600 rounded-full animate-spin"></div>
+          </div>
         ) : (
-          <>
-            {/* GRID */}
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-10 sm:mb-12">
-
-              {collections.map((collection) => (
-                <Link key={collection.id} href={`/collections/${collection.slug}`}>
-                  <div className="group relative overflow-hidden rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer h-64 sm:h-72 md:h-80">
-
-                    {/* IMAGE */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            {collections.slice(0, 3).map((collection, index) => (
+              <Link key={collection.id} href={`/collections/${collection.slug}`} className="group">
+                <div className="relative h-[400px] rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 bg-white">
+                  
+                  {/* IMAGE WITH ZOOM EFFECT */}
+                  <div className="absolute inset-0 w-full h-full">
                     <img
-                      src={collection.image_url}
+                      src={collection.image_url || "/no-image.png"}
                       alt={collection.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-
-                    {/* OVERLAY */}
-                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/80 group-hover:from-black/20 transition-all duration-300"></div>
-
-                    {/* CONTENT */}
-                    <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-6">
-
-                      <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-white mb-1 sm:mb-2 group-hover:text-cyan-300 transition-colors line-clamp-1">
-                        {collection.name}
-                      </h3>
-
-                      <p className="text-gray-200 text-xs sm:text-sm mb-3 sm:mb-4 line-clamp-2">
-                        {collection.description ?? "Koleksi produk terbaik kami"}
-                      </p>
-
-                      <div className="flex items-center justify-between">
-                        <span className="text-cyan-300 text-xs sm:text-sm font-semibold">
-                          {collection.productCount ?? 0} Produk
-                        </span>
-
-                        <span className="text-white group-hover:translate-x-2 transition-transform text-lg">
-                          →
-                        </span>
-                      </div>
-
-                    </div>
                   </div>
-                </Link>
-              ))}
 
-            </div>
+                  {/* GRADIENT OVERLAY */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/30 to-transparent transition-opacity duration-500 group-hover:opacity-90"></div>
 
-            {/* CTA */}
-            <div className="text-center">
-              <Link href="/collections">
-                <button className="bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-700 hover:to-sky-700 text-white px-6 sm:px-8 py-2 sm:py-3 rounded-full font-semibold transition-all duration-300 shadow-lg hover:shadow-xl text-sm sm:text-base">
-                  Lihat Semua Koleksi
-                </button>
+                  {/* CONTENT */}
+                  <div className="absolute bottom-0 left-0 w-full p-8 translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
+                    
+                    <div className="flex items-center gap-2 mb-3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">
+                      <span className="bg-cyan-500/20 text-cyan-300 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 border border-cyan-500/30">
+                        <Package size={12} />
+                        {collection.productCount} Produk
+                      </span>
+                    </div>
+
+                    <h3 className="text-2xl font-bold text-white mb-2">
+                      {collection.name}
+                    </h3>
+                    
+                    <p className="text-slate-300 text-sm line-clamp-2 mb-6 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-150">
+                      {collection.description || "Temukan rangkaian produk premium dalam koleksi eksklusif ini."}
+                    </p>
+
+                    <div className="flex items-center gap-2 text-white font-medium opacity-0 group-hover:opacity-100 transition-all duration-500 delay-200 translate-y-2 group-hover:translate-y-0">
+                      <span>Eksplorasi</span>
+                      <ArrowRight size={16} className="group-hover:translate-x-2 transition-transform" />
+                    </div>
+
+                  </div>
+                </div>
               </Link>
-            </div>
-          </>
+            ))}
+          </div>
         )}
+
+        <div className="mt-10 md:hidden flex justify-center">
+           <Link href="/collections" className="flex items-center gap-2 text-slate-900 hover:text-cyan-600 font-medium transition-colors group px-6 py-3 border border-slate-200 rounded-full">
+            Lihat Semua Koleksi
+            <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+          </Link>
+        </div>
+
       </div>
     </section>
   );

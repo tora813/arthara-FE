@@ -78,6 +78,11 @@ export const AuthProvider = ({ children }) => {
     router.push("/login");
   };
 
+  const updateUser = (updatedUser) => {
+    setUser(updatedUser);
+    localStorage.setItem("user", JSON.stringify(updatedUser));
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -86,6 +91,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         register,
+        updateUser,
         logout: handleLogout,
         isAuthenticated: !!token,
       }}
